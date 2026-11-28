@@ -15,7 +15,17 @@ kubectl version --client
 
 Ожидай три файла, `Client` и `Server` от Docker и версию `kubectl`. Если `kubectl` не найден, создай кластер ниже, открой новое окно PowerShell и проверь снова. Если команда по-прежнему отсутствует, установи её по [инструкции Kubernetes для Windows](https://kubernetes.io/docs/tasks/tools/install-kubectl-windows/).
 
-В Docker Desktop открой **Kubernetes → Create cluster**, выбери **kind**, **4 узла**, версию `1.33.12`, если она доступна, и **Show system containers (advanced)**. Если `kind` недоступен, проверь **Settings → General → Use containerd for pulling and storing images**. Нажми **Create** и дождись окончания `Starting Kubernetes cluster`. Если подходящий кластер уже поднят, пересоздавать его не нужно.
+В Docker Desktop открой **Settings → Kubernetes** (или **Kubernetes → Create cluster**). Включи Kubernetes, выбери **kind**, **4 узла** и версию `1.33.12`, если она доступна. Обязательно включи **Show system containers (advanced)**: без этой настройки команды `docker ps`, `docker stop` и `docker start` не смогут работать с контейнерами узлов в этой практике. Если `kind` недоступен, проверь **Settings → General → Use containerd for pulling and storing images**.
+
+Если нужной версии нет или кластер застрял на `Starting control-plane` с ошибкой `failed to init node with kubeadm`, проверь версию cgroup в PowerShell:
+
+```powershell
+docker info --format '{{.CgroupVersion}}'
+```
+
+Если вывод `1`, выбирай `1.33.12` или доступную версию `1.34.x`: [начиная с Kubernetes 1.35, kubelet по умолчанию не запускается на cgroup v1](https://kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1). На Windows-стенде это проявилось при запуске `1.36.1`. Если в списке есть только `1.35` и новее, для стандартной конфигурации сначала нужен Docker Desktop с cgroup v2: после обновления WSL и перезапуска Docker Desktop проверь командой выше, что вывод `2`, прежде чем повторять создание кластера.
+
+Нажми **Apply / Create** и дождись окончания `Starting Kubernetes cluster`. Если подходящий кластер уже поднят, пересоздавать его не нужно.
 
 ```powershell
 docker context show
@@ -49,7 +59,7 @@ kubectl --context=docker-desktop -n silo-lab get pvc
 kubectl --context=docker-desktop -n silo-lab exec -it s3-client -- sh
 ```
 
-Ты внутри Linux-контейнера. Следующий блок вставляй **в открывшийся `sh`**, а не в новое окно PowerShell:
+Ты внутри Linux-контейнера. Следующий блок вставляй **в открывшийся `sh`**. Не оборачивай его в `sh -c "..."` из PowerShell: кавычки и подстановки могут быть обработаны ещё на стороне PowerShell, а переводы строк CRLF могут оставить лишний `\r` внутри команды.
 
 ```sh
 cd /tmp &&
@@ -63,7 +73,7 @@ sha256sum before.txt
 
 Ожидай `4 drives online, 0 drives offline, EC:2` и сумму `bdde8624638b2f95fd5010e6416a7d487a47fde50305bb92adce11389d18b7cb`. `Server not initialized yet` при первом обращении допустимо: команда ждёт до 90 секунд. Если суммы нет, пока не останавливай узел. Окно 1 оставь открытым.
 
-**Перед отказом:** пройди разделы 1–2 [инструкции по мониторингу для Windows](мониторинг-silo-win.md) в отдельном окне PowerShell. В Grafana должны быть четыре готовые реплики и две успешные S3-проверки.
+**Перед отключением узла:** в отдельном окне PowerShell выполни шаги 1–2 [практики 2 — мониторинг](02-monitoring-win.md). Когда в Grafana появятся четыре готовые реплики и две успешные S3-проверки, вернись сюда и продолжай.
 
 ## 4. Останови один рабочий узел
 
@@ -109,7 +119,7 @@ test "$(sha256sum < during.txt)" = "$(sha256sum < downloaded-during.txt)" &&
 printf 'OK: write and read succeeded during outage\n'
 ```
 
-Ожидай три доступных диска, две одинаковые SHA-256 и два `OK`. Если запрос попал в момент переключения, повтори блок после того, как узел стал `NotReady`. В **окне 2** снова запусти `docker inspect --format '{{.State.Status}}' $Node` — до окончания проверки должно быть `exited`. Сохрани скриншот Grafana: узел недоступен, три реплики готовы, S3-пробы дают свежие результаты.
+Ожидай три доступных диска, совпадение SHA-256 в каждой паре и два `OK`. Если запрос попал в момент переключения, повтори блок после того, как узел стал `NotReady`. В **окне 2** снова запусти `docker inspect --format '{{.State.Status}}' $Node` — до окончания проверки должно быть `exited`. В Grafana сразу после остановки узла S3-проба может кратковременно показать `0`. Дождись свежей успешной проверки чтения и записи при всё ещё остановленном узле и сохрани скриншот: узел недоступен, готовы три реплики, S3-пробы снова показывают `1`. Подробнее — в [гайде по мониторингу](02-monitoring-win.md#2-открой-grafana).
 
 Для проверки повтора запроса выполни внутри `sh`:
 
@@ -120,7 +130,7 @@ mcli ls lab/lab-files
 
 В списке один `during.txt`: повтор PUT с тем же ключом и байтами не создаёт второй видимый объект в этом бакете без версионирования.
 
-## 6. Верни узел и приготовь стенд к лабе 2
+## 6. Верни узел и приготовь стенд к практике 3
 
 В **окне 2**:
 
@@ -140,6 +150,8 @@ printf 'OK: object is readable after recovery\n' &&
 mcli admin info lab
 ```
 
-Ожидай `OK` и четыре доступных диска. Для отчёта сохрани вывод Pod и PVC, доказательство отказа и успешных операций, а также скриншот Grafana. Выйди из клиента командой `exit`. Silo и мониторинг оставь для [лабы 2](практика-2-warp-win.md). Если здесь заканчиваешь, переходи к [уборке](практика-2-warp-win.md#7-удали-учебный-стенд).
+Проверь, что появились `OK` и четыре доступных диска. В отчёт добавь вывод Pod и PVC, вывод команд, по которому видно, что узел был выключен, а чтение и запись работали, и скриншот Grafana во время отказа.
+
+Выйди из клиента командой `exit`. Silo и мониторинг оставь запущенными для [практики 3 — Warp](03-warp-win.md). Если не запускаешь Warp, перейди сразу к [удалению стенда](03-warp-win.md#7-удали-учебный-стенд).
 
 Если установка не идёт дальше `Pending` или `ImagePullBackOff`, начни с `kubectl --context=docker-desktop -n silo-lab describe pod silo-0` и `kubectl --context=docker-desktop -n silo-lab get events --sort-by=.metadata.creationTimestamp`. При `Running`, но недоступном S3, проверь `kubectl --context=docker-desktop -n silo-lab logs silo-0 --tail=80`.

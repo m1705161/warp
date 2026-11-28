@@ -1,6 +1,6 @@
-# Мониторинг Silo · Windows PowerShell
+# Практика 2. Мониторинг Silo · Windows PowerShell
 
-Открой отдельное окно PowerShell в папке `lab-silo-warp`. Начни после [загрузки `before.txt`](практика-silo-kubernetes-win.md#3-загрузи-контрольный-объект), пока все четыре узла работают.
+Открой отдельное окно PowerShell в папке `lab-silo-warp`. Начни после [загрузки `before.txt` в практике 1](01-silo-kubernetes-win.md#3-загрузи-контрольный-объект), пока все четыре узла работают.
 
 ## 1. Установи и проверь мониторинг
 
@@ -35,6 +35,10 @@ kubectl --context=docker-desktop -n monitoring port-forward svc/grafana 3000:300
 
 Выбери **Last 15 minutes** и обновление **5s**. Если линии наложились, щёлкни по имени узла в легенде. CPU, память и диски могут отражать одну общую Linux-VM Docker Desktop.
 
+Когда в Grafana видны четыре готовые реплики и две успешные S3-проверки, оставь дашборд открытым и вернись к [остановке узла в практике 1](01-silo-kubernetes-win.md#4-останови-один-рабочий-узел).
+
+Сразу после `docker stop` на Windows-стенде S3-проба кратковременно показывала `0`: пока Kubernetes обновляет список доступных адресов сервиса (`EndpointSlice`), запрос может попасть на остановленный Pod и завершиться таймаутом или ошибкой `no route to host`. Таймаут пробы — до 12 секунд на отдельную S3-команду. После переключения проверь, что чтение и запись снова показывают `1`, результаты свежие, а узел всё ещё остановлен. Если ошибка сохраняется, перейди к диагностике ниже.
+
 **Node Exporter Full (по желанию):** в Grafana открой **Dashboards → New → Import**, введи `1860`, нажми **Load**, выбери источник **Prometheus** и нажми **Import**. Если загрузка по ID не проходит, скачай [JSON со страницы дашборда](https://grafana.com/grafana/dashboards/1860-node-exporter-full/) и загрузи его через **Upload dashboard JSON file**. Выбирай `job = node` и нужный `instance`. Часть панелей, например `systemd`, у узлов `kind` может быть пустой.
 
 ## 3. Если Grafana показывает No data
@@ -51,4 +55,4 @@ kubectl --context=docker-desktop -n monitoring port-forward svc/prometheus 9090:
 kubectl --context=docker-desktop -n silo-lab logs deployment/s3-probe -c probe --tail=30
 ```
 
-Вернись к [лабе 1](практика-silo-kubernetes-win.md#4-останови-один-рабочий-узел). После обеих лаб мониторинг удаляется в [разделе уборки](практика-2-warp-win.md#7-удали-учебный-стенд).
+Мониторинг удалишь вместе со стендом в [конце практики 3](03-warp-win.md#7-удали-учебный-стенд).
