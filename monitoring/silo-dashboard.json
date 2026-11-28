@@ -1,0 +1,88 @@
+{
+  "uid": "silo-lab",
+  "title": "Silo Lab — отказ рабочего узла",
+  "schemaVersion": 39,
+  "tags": ["silo", "kind", "lab"],
+  "editable": true,
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "row", "title": "Узлы", "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}, "collapsed": false, "panels": []},
+    {
+      "id": 2, "type": "timeseries", "title": "Доступность node-exporter", "description": "1 — Prometheus получил метрики; 0 — узел остался в списке целей, но сбор не удался. Если цель исчезнет из discovery, линия пропадёт.",
+      "gridPos": {"x": 0, "y": 1, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 1, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "up{job=\"node\"}", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Узлы Ready по данным Kubernetes", "description": "Изменение может отставать от потери scrape: Kubernetes ждёт heartbeat. 0 — условие Ready не равно True.",
+      "gridPos": {"x": 12, "y": 1, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 1, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "kube_node_status_condition{condition=\"Ready\",status=\"true\"}", "legendFormat": "{{node}}"}]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Активность CPU", "description": "Доля не-idle времени. Узлы kind находятся в одной VM; линии могут быть почти одинаковыми.",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[1m])))", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Использование памяти", "description": "Доля памяти, недоступная для новых процессов. В Docker Desktop это не независимая память каждого узла.",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"})", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Сеть — интерфейс eth0", "gridPos": {"x": 0, "y": 15, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "lab-prometheus"}, "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "rate(node_network_receive_bytes_total{job=\"node\",device=\"eth0\"}[1m])", "legendFormat": "{{instance}} RX"},
+        {"refId": "B", "expr": "rate(node_network_transmit_bytes_total{job=\"node\",device=\"eth0\"}[1m])", "legendFormat": "{{instance}} TX"}
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Диски — чтение и запись", "description": "ОС предоставляет статистику блочных устройств общей VM. Это не I/O отдельного PVC.",
+      "gridPos": {"x": 12, "y": 15, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "sum by (instance) (rate(node_disk_read_bytes_total{job=\"node\"}[1m]))", "legendFormat": "{{instance}} чтение"},
+        {"refId": "B", "expr": "sum by (instance) (rate(node_disk_written_bytes_total{job=\"node\"}[1m]))", "legendFormat": "{{instance}} запись"}
+      ]
+    },
+    {"id": 8, "type": "row", "title": "Реплики Silo", "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1}, "collapsed": false, "panels": []},
+    {
+      "id": 9, "type": "timeseries", "title": "Реплики: запрошено и готово", "description": "В штатном режиме 4 из 4. После остановки узла значение Ready обычно падает до 3.",
+      "gridPos": {"x": 0, "y": 23, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 4, "decimals": 0, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "kube_statefulset_replicas{namespace=\"silo-lab\",statefulset=\"silo\"}", "legendFormat": "Запрошено"},
+        {"refId": "B", "expr": "kube_statefulset_status_replicas_ready{namespace=\"silo-lab\",statefulset=\"silo\"}", "legendFormat": "Готово"}
+      ]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Готовность каждого Pod Silo", "gridPos": {"x": 12, "y": 23, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 1, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "kube_pod_status_ready{namespace=\"silo-lab\",pod=~\"silo-[0-3]\",condition=\"true\"} * on (namespace, pod) group_left(node) max by (namespace, pod, node) (kube_pod_info{namespace=\"silo-lab\",pod=~\"silo-[0-3]\"})", "legendFormat": "{{pod}} · {{node}}"}]
+    },
+    {"id": 11, "type": "row", "title": "Проверка S3", "gridPos": {"x": 0, "y": 30, "w": 24, "h": 1}, "collapsed": false, "panels": []},
+    {
+      "id": 12, "type": "timeseries", "title": "Чтение старого объекта / запись и чтение нового", "description": "1 — проверка SHA-256 прошла; 0 — операция или проверка не удалась. Если нет свежих измерений, линия пропадает.",
+      "gridPos": {"x": 0, "y": 31, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 1, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "silo_probe_success{operation=\"read_existing\"} and on (job, instance) (time() - silo_probe_last_run_timestamp_seconds < 45)", "legendFormat": "Старый объект: скачать и проверить"},
+        {"refId": "B", "expr": "silo_probe_success{operation=\"write_readback\"} and on (job, instance) (time() - silo_probe_last_run_timestamp_seconds < 45)", "legendFormat": "Новый объект: записать, скачать и проверить"}
+      ]
+    },
+    {
+      "id": 13, "type": "timeseries", "title": "Время цикла и возраст последней проверки", "description": "Растущий возраст означает, что цикл ещё не завершился или проба перестала обновляться. Scrape пробы показывает доступность её метрик, а не самого S3.",
+      "gridPos": {"x": 12, "y": 31, "w": 12, "h": 7}, "datasource": {"type": "prometheus", "uid": "lab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "silo_probe_duration_seconds", "legendFormat": "Время цикла"},
+        {"refId": "B", "expr": "time() - silo_probe_last_run_timestamp_seconds", "legendFormat": "Время с последнего результата"}
+      ]
+    }
+  ]
+}

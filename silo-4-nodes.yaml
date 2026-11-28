@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: silo-lab
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: silo-peer
+  namespace: silo-lab
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: silo
+  ports:
+    - name: s3
+      port: 9000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: silo-s3
+  namespace: silo-lab
+spec:
+  selector:
+    app: silo
+  ports:
+    - name: s3
+      port: 9000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: silo
+  namespace: silo-lab
+spec:
+  serviceName: silo-peer
+  replicas: 4
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: silo
+  template:
+    metadata:
+      labels:
+        app: silo
+    spec:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: silo
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: silo
+          image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+          args:
+            - server
+            - --address
+            - ':9000'
+            - 'http://silo-{0...3}.silo-peer.silo-lab.svc.cluster.local:9000/data'
+          envFrom:
+            - secretRef:
+                name: silo-credentials
+          env:
+            - name: MINIO_STORAGE_CLASS_STANDARD
+              value: 'EC:2'
+          ports:
+            - name: s3
+              containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            periodSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: standard
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: s3-client
+  namespace: silo-lab
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: ''
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: client
+      image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+      command: ["/bin/sh", "-c", "exec sleep infinity"]
+      envFrom:
+        - secretRef:
+            name: silo-credentials

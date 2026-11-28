@@ -1,0 +1,3 @@
+silo-0 desktop-worker2 10.244.2.6
+silo-2 desktop-worker3 10.244.1.6
+silo-3 desktop-control-plane 10.244.0.11

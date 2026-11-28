@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: s3-probe
+  namespace: silo-lab
+data:
+  probe.sh: |
+    #!/bin/sh
+    set -eu
+    cd /tmp
+    printf 'saved before the outage\n' > expected.txt
+    checksum() { sha256sum < "$1"; }
+    until timeout 12 mcli alias set lab http://silo-s3:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+      sleep 5
+    done
+    while true; do
+      started=$(date +%s%3N)
+      read_ok=0 write_ok=0
+      rm -f downloaded.txt roundtrip.txt
+      if timeout 12 mcli cat lab/lab-files/before.txt > downloaded.txt &&
+         [ "$(checksum expected.txt)" = "$(checksum downloaded.txt)" ]; then
+        read_ok=1
+      fi
+      printf 'S3 monitoring probe %s\n' "$started" > upload.txt
+      if timeout 12 mcli cp upload.txt lab/lab-files/_monitoring/probe.txt >/dev/null &&
+         timeout 12 mcli cat lab/lab-files/_monitoring/probe.txt > roundtrip.txt &&
+         [ "$(checksum upload.txt)" = "$(checksum roundtrip.txt)" ]; then
+        write_ok=1
+      fi
+      finished=$(date +%s%3N)
+      elapsed=$((finished - started))
+      {
+        printf 'silo_probe_success{operation="read_existing"} %s\n' "$read_ok"
+        printf 'silo_probe_success{operation="write_readback"} %s\n' "$write_ok"
+        printf 'silo_probe_duration_seconds %d.%03d\n' "$((elapsed / 1000))" "$((elapsed % 1000))"
+        printf 'silo_probe_last_run_timestamp_seconds %d\n' "$((finished / 1000))"
+      } > /metrics/next
+      mv /metrics/next /metrics/metrics
+      sleep 5
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-probe
+  namespace: silo-lab
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: s3-probe}
+  template:
+    metadata:
+      labels: {app: s3-probe}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {node-role.kubernetes.io/control-plane: ''}
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: probe
+          image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+          command: [sh, /scripts/probe.sh]
+          envFrom:
+            - secretRef: {name: silo-credentials}
+          volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: metrics, mountPath: /metrics}
+        - name: metrics
+          image: docker.io/library/busybox:1.37.0
+          command: [httpd, -f, -p, '8080', -h, /metrics]
+          ports:
+            - {name: metrics, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /metrics, port: metrics}
+            periodSeconds: 3
+          volumeMounts:
+            - {name: metrics, mountPath: /metrics, readOnly: true}
+      volumes:
+        - name: script
+          configMap: {name: s3-probe}
+        - name: metrics
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-probe
+  namespace: silo-lab
+spec:
+  selector: {app: s3-probe}
+  ports:
+    - {name: metrics, port: 8080}

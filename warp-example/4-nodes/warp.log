@@ -1,0 +1,82 @@
+Mixed operations.
+----------------------------------------
+Operation: DELETE - total: 2202, 10.0%, Concurrency: 8, Ran 44s, starting 2026-11-28 05:05:45.013 +0000 UTC
+
+Throughput by host:
+ * http://10.244.0.11:9000: Avg: 15.28 obj/s (45s).
+ * http://10.244.1.6:9000: Avg: 11.40 obj/s (44s).
+ * http://10.244.2.6:9000: Avg: 11.54 obj/s (44s).
+ * http://10.244.3.2:9000: Avg: 11.21 obj/s (45s).
+
+Requests considered: 2203:
+ * Avg: 11ms, 50%: 8ms, 90%: 21ms, 99%: 49ms, Fastest: 1ms, Slowest: 134ms, StdDev: 9ms
+
+Requests by host:
+ * http://10.244.0.11:9000 - 685 requests: 
+	- Avg: 11ms Fastest: 1ms Slowest: 95ms 50%: 8ms 90%: 20ms StdDev: 9ms
+ * http://10.244.1.6:9000 - 506 requests: 
+	- Avg: 11ms Fastest: 1ms Slowest: 134ms 50%: 9ms 90%: 23ms StdDev: 10ms
+ * http://10.244.2.6:9000 - 512 requests: 
+	- Avg: 10ms Fastest: 1ms Slowest: 99ms 50%: 7ms 90%: 19ms StdDev: 9ms
+ * http://10.244.3.2:9000 - 503 requests: 
+	- Avg: 11ms Fastest: 1ms Slowest: 77ms 50%: 8ms 90%: 21ms StdDev: 9ms
+
+----------------------------------------
+Operation: GET - total: 15430, 70.0%, Size: 262144 bytes. Concurrency: 8, Ran 44s, starting 2026-11-28 05:05:45.005 +0000 UTC
+
+Throughput by host:
+ * http://10.244.0.11:9000: Avg: 19.92 MiB/s, 79.68 obj/s (45s).
+ * http://10.244.1.6:9000: Avg: 22.72 MiB/s, 90.88 obj/s (45s).
+ * http://10.244.2.6:9000: Avg: 21.88 MiB/s, 87.53 obj/s (45s).
+ * http://10.244.3.2:9000: Avg: 21.54 MiB/s, 86.18 obj/s (45s).
+
+Requests considered: 15431:
+ * Avg: 7ms, 50%: 5ms, 90%: 13ms, 99%: 35ms, Fastest: 0s, Slowest: 158ms, StdDev: 6ms
+ * TTFB: Avg: 7ms, Best: 1ms, 25th: 3ms, Median: 5ms, 75th: 8ms, 90th: 13ms, 99th: 34ms, Worst: 159ms StdDev: 7ms
+ * First Access: Avg: 10ms, 50%: 8ms, 90%: 19ms, 99%: 46ms, Fastest: 1ms, Slowest: 158ms, StdDev: 9ms
+ * First Access TTFB: Avg: 11ms, Best: 2ms, 25th: 6ms, Median: 8ms, 75th: 12ms, 90th: 19ms, 99th: 46ms, Worst: 159ms StdDev: 9ms
+ * Last Access: Avg: 7ms, 50%: 5ms, 90%: 14ms, 99%: 36ms, Fastest: 0s, Slowest: 74ms, StdDev: 6ms
+ * Last Access TTFB: Avg: 8ms, Best: 1ms, 25th: 4ms, Median: 5ms, 75th: 9ms, 90th: 14ms, 99th: 37ms, Worst: 74ms StdDev: 7ms
+
+Requests by host:
+ * http://10.244.0.11:9000 - 3573 requests: 
+	- Avg: 7ms Fastest: 0s Slowest: 114ms 50%: 5ms 90%: 14ms StdDev: 7ms
+	- First Byte: Avg: 7ms, Best: 1ms, 25th: 4ms, Median: 5ms, 75th: 9ms, 90th: 14ms, 99th: 36ms, Worst: 114ms StdDev: 7ms
+ * http://10.244.1.6:9000 - 4075 requests: 
+	- Avg: 7ms Fastest: 0s Slowest: 103ms 50%: 5ms 90%: 13ms StdDev: 6ms
+	- First Byte: Avg: 7ms, Best: 1ms, 25th: 3ms, Median: 5ms, 75th: 8ms, 90th: 13ms, 99th: 34ms, Worst: 104ms StdDev: 6ms
+ * http://10.244.2.6:9000 - 3921 requests: 
+	- Avg: 7ms Fastest: 0s Slowest: 158ms 50%: 5ms 90%: 13ms StdDev: 7ms
+	- First Byte: Avg: 7ms, Best: 1ms, 25th: 3ms, Median: 5ms, 75th: 8ms, 90th: 13ms, 99th: 33ms, Worst: 159ms StdDev: 7ms
+ * http://10.244.3.2:9000 - 3865 requests: 
+	- Avg: 7ms Fastest: 0s Slowest: 140ms 50%: 5ms 90%: 13ms StdDev: 6ms
+	- First Byte: Avg: 7ms, Best: 1ms, 25th: 3ms, Median: 5ms, 75th: 8ms, 90th: 13ms, 99th: 34ms, Worst: 140ms StdDev: 7ms
+
+----------------------------------------
+Operation: PUT - total: 4399, 20.0%, Size: 262144 bytes. Concurrency: 8, Ran 44s, starting 2026-11-28 05:05:45.015 +0000 UTC
+
+Throughput by host:
+ * http://10.244.0.11:9000: Avg: 7.01 MiB/s, 28.04 obj/s (45s).
+ * http://10.244.1.6:9000: Avg: 5.22 MiB/s, 20.88 obj/s (44s).
+ * http://10.244.2.6:9000: Avg: 6.01 MiB/s, 24.03 obj/s (45s).
+ * http://10.244.3.2:9000: Avg: 6.42 MiB/s, 25.67 obj/s (44s).
+
+Requests considered: 4400:
+ * Avg: 49ms, 50%: 27ms, 90%: 93ms, 99%: 361ms, Fastest: 7ms, Slowest: 613ms, StdDev: 68ms
+
+Requests by host:
+ * http://10.244.0.11:9000 - 1254 requests: 
+	- Avg: 51ms Fastest: 7ms Slowest: 461ms 50%: 28ms 90%: 108ms StdDev: 67ms
+ * http://10.244.1.6:9000 - 930 requests: 
+	- Avg: 45ms Fastest: 7ms Slowest: 375ms 50%: 27ms 90%: 78ms StdDev: 58ms
+ * http://10.244.2.6:9000 - 1077 requests: 
+	- Avg: 51ms Fastest: 7ms Slowest: 467ms 50%: 27ms 90%: 100ms StdDev: 72ms
+ * http://10.244.3.2:9000 - 1143 requests: 
+	- Avg: 50ms Fastest: 7ms Slowest: 613ms 50%: 26ms 90%: 92ms StdDev: 71ms
+
+Cluster Total: 110.59 MiB/s, 491.56 obj/s (45s) over 45s.
+ * http://10.244.1.6:9000: 27.91 MiB/s, 122.91 obj/s (45s)
+ * http://10.244.2.6:9000: 27.87 MiB/s, 122.90 obj/s (45s)
+ * http://10.244.0.11:9000: 26.91 MiB/s, 122.91 obj/s (45s)
+ * http://10.244.3.2:9000: 27.92 MiB/s, 122.89 obj/s (45s)
+
