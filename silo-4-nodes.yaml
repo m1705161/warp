@@ -64,6 +64,8 @@ spec:
             - server
             - --address
             - ':9000'
+            - --console-address
+            - ':9001'
             - 'http://silo-{0...3}.silo-peer.silo-lab.svc.cluster.local:9000/data'
           envFrom:
             - secretRef:
@@ -74,6 +76,13 @@ spec:
           ports:
             - name: s3
               containerPort: 9000
+            - name: console
+              containerPort: 9001
+          startupProbe:
+            tcpSocket:
+              port: console
+            periodSeconds: 2
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /minio/health/ready
